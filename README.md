@@ -5,169 +5,210 @@
 **NASA Space Apps Challenge 2026 | Human Health & Exploration Challenge**
 
 [![Java](https://img.shields.io/badge/Java-21_LTS-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)](https://openjdk.org/)
-[![JavaFX](https://img.shields.io/badge/JavaFX-21-0284C7?style=for-the-badge)](https://openjfx.io/)
+[![JavaFX](https://img.shields.io/badge/JavaFX-21.0.2-0284C7?style=for-the-badge)](https://openjfx.io/)
 [![Maven](https://img.shields.io/badge/Maven-3.9-C71A36?style=for-the-badge&logo=apachemaven&logoColor=white)](https://maven.apache.org/)
-[![NASA OSDR](https://img.shields.io/badge/NASA-OSDR-0B3D91?style=for-the-badge)](https://osdr.nasa.gov/)
-[![License](https://img.shields.io/badge/License-MIT-10B981?style=for-the-badge)](LICENSE)
+[![NASA HRP](https://img.shields.io/badge/NASA-HRP_RIDGE-0B3D91?style=for-the-badge)](https://www.nasa.gov/hrp/)
 
 *“When the round-trip signal delay to Earth exceeds 14 minutes, a flight surgeon cannot triage an acute crisis in real time. The spacecraft's onboard system must become the doctor.”*
 
 ---
 
-[System Overview](#-system-overview) •
-[NASA RIDGE Hazard Model](#-nasa-ridge-hazard-model) •
-[Core Features](#-core-features) •
-[Architecture & Design](#-architecture--design) •
+[Overview](#-system-overview) •
+[RIDGE Hazard Model](#-nasa-ridge-hazard-model) •
+[Features](#-core-features) •
+[Architecture](#-architecture--design) •
 [Quick Start](#-quick-start) •
-[NASA Open Data Pipeline](#-nasa-open-data-pipeline) •
+[CSV Import](#-csv-data-import) •
 [Roadmap](#-roadmap)
-
----
 
 </div>
 
+---
+
 ## 🌌 System Overview
 
-During long-duration missions under the **Artemis** program and future crewed transits to **Mars**, astronauts face an unprecedented operational constraint: **deep-space communications latency**. At distances reaching hundreds of millions of kilometers, real-time telemedicine with Mission Control (Houston) is physically impossible.
+During long-duration missions under the **Artemis** program and future crewed transits to **Mars**, real-time telemedicine with Mission Control is physically impossible because of communication latency.
 
-**AEGIS-BIO** is an offline, autonomous desktop clinical terminal engineered in **Java 21 (LTS)** and **JavaFX**. Running entirely on edge hardware aboard the spacecraft, the system continuously aggregates vital biometric telemetry, assesses microgravity physiological strain against individual baseline profiles, maps syndromes onto an interactive holographic body scanner, and triggers deterministic clinical action protocols (**Actionable CDSS Protocols**) without external network dependencies.
+**AEGIS-BIO** is an offline, autonomous desktop clinical terminal written in **Java 21** and **JavaFX**. It runs entirely on local hardware and needs no network for its core logic. It tracks vital biometrics, compares them with normal ranges, shows problems on an interactive holographic body, forecasts trends, and issues rule-based clinical advisories (CDSS protocols). It also keeps a compact, verifiable log of the mission for Earth, and connects the crew in a local mesh.
 
 ```
-       [ WEARABLE SENSORS ]           [ RADIATION DOSIMETERS ]         [ NASA OSDR / CSV ]
-                │                                │                              │
-                └────────────────────────────────┼──────────────────────────────┘
-                                                 ▼
-                        ┌────────────────────────────────────────────────┐
-                        │        AEGIS-BIO AUTONOMOUS CORE (JAVA)        │
-                        │  • Offline Deterministic CDSS Triage Engine    │
-                        │  • Microgravity Vector Modeling (SANS / ICP)   │
-                        │  • Communications Latency Buffer & Sync Queue  │
-                        └────────────────────────────────────────────────┘
-                                                 │
-                        ┌────────────────────────┴───────────────────────┐
-                        ▼                                                ▼
-        [ HOLOGRAPHIC BIOMETRIC HUD ]                   [ ACTIONABLE CLINICAL CDSS ]
-      • Optic nerve sheath edema (SANS)               • Lower Body Negative Pressure (LBNP)
-      • Spinal column elongation (+4.2 cm)            • Radiation storm shelter evacuation
-      • Bone mineral calcium excretion                • Circadian lighting shifts (480nm)
+   [ SIMULATED SENSORS ]        [ CSV / NASA OSDR-style data ]        [ USER ACTIONS ]
+            │                               │                               │
+            └───────────────────────────────┼───────────────────────────────┘
+                                            ▼
+              ┌──────────────────────────────────────────────────────┐
+              │            AEGIS-BIO AUTONOMOUS CORE (JAVA)          │
+              │  • Rule-based triage (NOMINAL / MEDIUM / HIGH / CRIT)│
+              │  • Autopilot countermeasures (water, breathing, LBNP)│
+              │  • Trend engine & forecast                           │
+              │  • Merkle-Delta Sync Vault (latency-tolerant log)    │
+              │  • Crew mesh (encrypted emergency packets)           │
+              │  • MindCare stress engine                            │
+              └──────────────────────────────────────────────────────┘
+                                            │
+                    ┌───────────────────────┴───────────────────────┐
+                    ▼                                               ▼
+        [ HOLOGRAPHIC BODY HUD ]                      [ ACTIONABLE CDSS ADVISORIES ]
+     • Live metrics on the body                    • Radiation shelter order (> 100 mSv)
+     • Spine elongation (+4.2 cm)                  • LBNP session for SANS
+     • Bone strength, optic pressure               • Blue light (480 nm) for circadian reset
 ```
+
+> ⚠️ **Disclaimer:** AEGIS-BIO is a demonstration model built for a hackathon. It is not a medical device. Real doses and treatment must be prescribed by the mission doctor.
 
 ---
 
 ## 🛡️ NASA RIDGE Hazard Model
 
-AEGIS-BIO is architected directly around the 5 fundamental hazards defined by the **NASA Human Research Program (HRP)**:
+The app is built around the five hazards of the **NASA Human Research Program (HRP)**. The in-app *Sources* screen links each hazard to its NASA/CSA source material.
 
-| NASA Hazard | Physiological Impact | AEGIS-BIO Mitigation & Logic |
+| NASA Hazard | Physiological Impact | AEGIS-BIO Logic |
 |---|---|---|
-| **R** — Space Radiation | DNA damage, acute solar particle events (SPE), elevated career cancer risk | Tracks cumulative absorbed ionizing dose (mSv). An acute threshold breach (>100 mSv) automatically issues an emergency evacuation order to the reinforced storm shelter (water-wall bunker). |
-| **I** — Isolation & Confinement | Circadian desynchrony, sleep deprivation, autonomic exhaustion | Evaluates heart rate variability (HRV) trends alongside sleep architecture. Detects neurovegetative breakdown and prescribes 480nm spectrum lighting protocols. |
-| **D** — Distance from Earth | Round-trip signal delay ranging from 1.3 seconds (Moon) up to 22 minutes (Mars) | Operates 100% offline. Clinical rules, symptom evaluation, and pharmacopeia dosages run strictly within local Java runtime memory without external cloud endpoints. |
-| **G** — Gravity Fields | Cephalic fluid shift, cardiovascular deconditioning, bone mineral loss | Vector HUD highlights bone mineral density attrition in lower limbs and tracks spinal elongation (+4.2 cm under zero-g spinal decompression). |
-| **E** — Hostile / Closed Env | Spaceflight-Associated Neuro-ocular Syndrome (**SANS**), intracranial hypertension | Monitors optic nerve sheath diameter and intracranial pressure (ICP). Issues prescriptive protocols including targeted Lower Body Negative Pressure (LBNP) sessions and corrective hyperopic lenses. |
+| **R** — Space Radiation | DNA damage, solar particle events, cancer risk | Tracks cumulative dose (mSv). When the dose exceeds **100 mSv**, a `CRITICAL` advisory orders the crew to the shielded compartment (water-wall shelter) and recommends radioprotective tablets. |
+| **I** — Isolation & Confinement | Circadian desynchrony, sleep loss, stress | Evaluates HRV, hydration and sleep in the **MindCare** stress engine and advises blue light (**480 nm**) in the cabin. |
+| **D** — Distance from Earth | Signal delay from 1.3 s (Moon) to 14 min (Mars) | Core logic runs 100% locally. The **Mission** screen simulates four link states, including a full communication blackout. |
+| **G** — Gravity Fields | Fluid shift, cardiovascular deconditioning, bone loss | The body HUD shows bone strength and spine elongation (**+4.2 cm**). Daily ARED, T2 treadmill and CEVIS cycle sessions counter the effects. |
+| **E** — Closed & Hostile Env. | SANS, intracranial hypertension | Monitors optic nerve pressure. Above **18 mmHg** an advisory is raised, and the autopilot can start an **LBNP** session before the limit is reached. |
 
 ---
 
 ## ⚡ Core Features
 
-* **🩺 Real-Time Biometric Stream:** Live multi-channel tracking for 8 mission-critical telemetry parameters: Heart Rate (bpm), HRV (ms), Systolic Blood Pressure (mmHg), Blood Glucose (mg/dL), Core Body Temp (°C), SpO2 (%), Optic Nerve Sheath Pressure / SANS (mmHg), and Cumulative Radiation Dose (mSv).
-* **🧬 Holographic Vector Anatomy Scanner:** Custom rendering engine built on `JavaFX Canvas` displaying real-time anatomical overlays with dynamic pulse animations at active pathophysiological sites.
-* **🧠 Autonomous CDSS Engine:** Rule-based triage system generating tiered clinical advisories (`NOMINAL`, `MEDIUM`, `HIGH`, `CRITICAL`) with specific pharmacological dosages and physical countermeasure orders.
-* **🏋️ NASA Countermeasure & Habit Hub:** Gamified tracking of the mandatory daily 2.5-hour countermeasure regimen (Advanced Resistive Exercise Device [ARED], T2 Treadmill, CEVIS Cycle Ergometer) paired with electrolyte-balanced hydration logging.
-* **🛰️ Mission Latency Engine:** Instant simulation toggling between **LEO (ISS)**, **Lunar Gateway**, and **Mars Transit**, adapting operational interfaces based on physical signal propagation delays.
+* **🩺 Live biometrics (10 metrics):** heart rate, HRV, systolic blood pressure, blood glucose, body temperature, SpO₂, optic nerve pressure (SANS), radiation dose, hydration, bone strength. Each has a nominal range and hard limits.
+* **🧬 Holographic body view:** custom `Canvas` renderer with pulse animation on problem areas, plus a live heart monitor.
+* **🧠 Autonomous triage:** rule-based engine producing tiered advisories (`NOMINAL`, `MEDIUM`, `HIGH`, `CRITICAL`) with concrete actions and a prioritised "What to do now" list.
+* **🤖 Autopilot:** automatically performs countermeasures (water, breathing, LBNP) when a metric approaches its limit, with cooldowns and daily limits.
+* **📈 History & Forecast:** `TrendEngine` keeps a rolling history, computes slope and direction, and extends the line forward to warn before a limit is crossed.
+* **🏋️ Countermeasures & Activity Log:** ARED strength training, T2/CEVIS cardio, LBNP, water, meals, breathing and sleep. The journal records what was *really* done versus what was planned and feeds the report for the doctor.
+* **💊 Pharmacy:** a small catalogue of countermeasure supplements with their effects on metrics.
+* **🛰️ Mission & latency simulation:** LEO (ISS), Lunar Gateway, Mars Transit and Solar Conjunction (no link with Earth). The UI adapts to the signal delay.
+* **🔐 Merkle-Delta Sync Vault:** every mission minute produces a micro-packet containing only the *delta* from the previous one (fixed-point, zig-zag + varint). Packet hashes (SHA-256) form a Merkle tree. After a blackout only the 32-byte root is sent to Earth. On a mismatch, Earth walks down the tree, finds the corrupted packet and requests only that one again. A visual tree view is included.
+* **👥 Crew mesh network:** a simulated Bluetooth LE/UWB crew network (3 crew members: Commander, Engineer, Medic). Devices exchange heartbeats. If vitals are critical and "I'm OK" is not confirmed within 60 s, the device sends an emergency packet to everyone. Packets are encrypted with **AES-256-GCM**. The radio channel itself is simulated.
+* **🧘 VITAL MindCare:** transparent rule-based stress assessment (no neural networks, no network access), breathing exercises, mood check-ins and tools to help a crewmate.
+* **📚 Sources panel:** the scientific basis (NASA HRP, CSA) with an in-app web browser (`javafx-web`) and a fallback to the system browser.
+* **🎛️ Orbit menu UI:** eight screens: Crew Hologram, Status & Actions, Log, History & Forecast, Mission, Crew, Sources, Psychological Support.
 
 ---
 
 ## 🏛️ Architecture & Design
 
-The project follows clean, decoupled architectural patterns, avoiding heavy runtime frameworks in favor of a lean, performant standard Java stack:
+A lean standard Java stack: JavaFX plus the JDK only (`javax.crypto`, `java.security`, `javax.sound`). No Spring, no database, no cloud SDKs.
 
 ```
 src/main/java/nasa/spaceapps/aegis/
 │
-├── AegisBioApp.java               # Main entry point, JavaFX application lifecycle, UI layout
+├── Launcher.java              # Entry point for the shaded JAR (avoids the JavaFX module issue)
+├── AegisBioApp.java           # JavaFX app, screens, mission clock, triage, autopilot, CSV import.
+│                              #   Nested domain types: MetricType, MissionLocation,
+│                              #   TelemetryPoint, ClinicalProtocol, Activity, Effect, Pill
 │
-├── [Domain Layer]                 # Immutable domain records & types
-│   ├── MetricType                 # Physiological parameters, normal ranges, and metric units
-│   ├── MissionLocation            # Mission profiles and communication latency models
-│   ├── TelemetryPoint             # Timestamped immutable biometric sensor readings
-│   └── ClinicalProtocol           # CDSS diagnostic directives and action cards
+├── [Engines — no JavaFX dependency]
+│   ├── TrendEngine            # Rolling history, slope, direction, forecast
+│   ├── StressEngine           # MindCare rule-based stress assessment
+│   ├── MerkleDeltaVault       # Delta packets, Merkle tree, verify & repair
+│   ├── CrewMeshNetwork        # Heartbeats, emergency packets, AES-256-GCM
+│   ├── CrewMemberState        # Per-astronaut state and status
+│   └── ActivityJournal        # Planned vs. actual activity log
 │
-├── [Engine & Triage]              # Autonomous decision logic
-│   ├── AutonomousTriageEngine     # Microgravity pathophysiology heuristic engine
-│   └── CanvasAnatomyRenderer      # Vector geometry & pulse animation HUD pipeline
+├── [Visualisation & UI]
+│   ├── AstronautView          # Holographic body renderer
+│   ├── HeartMonitor           # Live ECG-style canvas
+│   ├── MissionMapCanvas       # Mission / link map
+│   ├── MeshMapCanvas          # Crew mesh map
+│   ├── MerkleTreeView         # Merkle tree visualiser
+│   ├── OrbitMenu, HoloUi, ChoiceBar, CrewCardComponent, CrewMeshPanel, MindCarePanel
+│   └── MeshSound              # Alarm sounds (javax.sound)
 │
-└── [Ingestion Pipeline]           # NASA Open Data adapters
-    └── NasaCsvArchiveAdapter      # File parser for NASA OSDR / LSDA datasets
+├── [Sources]
+│   ├── SpaceSources           # RIDGE hazards, risks and studies with references
+│   ├── SourcesPanel, SourceBrowserWindow
+│   └── SourceLinks            # WebView with system-browser fallback
+│
+src/main/resources/
+├── nasa_telemetry_sample.csv  # Sample NASA-style data
+├── demo_forecast.csv          # Scenario for the forecast demo
+├── stress_test.csv            # Scenario for the stress / MindCare demo
+└── images/crew_01..03.png     # Crew avatars
 ```
 
-### Visual Interface Standards (NASA Human Integration Design)
-* **Background Canvas:** Deep Space Obsidian (`#080C14` / `#0E1726`) to preserve dark-adaptation in low-lux cabin environments.
-* **Nominal Status:** Bioluminescent Emerald (`#10B981`) denoting stable homeostatic balance.
-* **Warning Indicator:** High-Orbit Amber (`#F59E0B`) signaling physiological trending toward degradation.
-* **Critical Alarm:** Solar Flare Crimson (`#EF4444`) demanding immediate crew intervention.
+### Visual Interface Standards
+* **Background:** Deep Space Obsidian (`#080C14` / `#0E1726`) to preserve dark adaptation in low-light cabins.
+* **Nominal:** Bioluminescent Emerald (`#10B981`)
+* **Warning:** High-Orbit Amber (`#F59E0B`)
+* **Critical:** Solar Flare Crimson (`#EF4444`)
 
 ---
 
 ## 🚀 Quick Start
 
 ### Prerequisites
-* **Java Development Kit (JDK):** Version 21 LTS or newer
-* **Apache Maven:** Version 3.9+
-* **IDE:** IntelliJ IDEA, VS Code, or Eclipse
+* **JDK 21** or newer
+* **Apache Maven 3.9+**
 
-### Installation & Launch
+### Run from source
 
-1. Clone the repository:
-   ```bash
-   git clone [https://github.com/MaykaXX/aegis-bio-space-health.git](https://github.com/MaykaXX/aegis-bio-space-health.git)
-   cd aegis-bio-space-health
-   ```
+```bash
+git clone https://github.com/MaykaXX/aegis-bio-space-health.git
+cd aegis-bio-space-health
+mvn clean compile
+mvn javafx:run
+```
 
-2. Compile via Maven:
-   ```bash
-   mvn clean compile
-   ```
+### Build a runnable JAR
 
-3. Run the desktop application:
-   ```bash
-   mvn javafx:run
-   ```
+```bash
+mvn clean package -DskipTests
+java -jar target/aegis-bio-space-health-1.0.0.jar
+```
+
+The shaded JAR uses `Launcher` as its main class.
+
+### Windows executable
+Pushing a tag that matches `v*` (for example `v1.0.0`) triggers the **Build Windows EXE** GitHub Actions workflow. It builds the JAR, packages it with `jpackage` into an `AEGIS-BIO` app image, and publishes it as a GitHub Release.
 
 ---
 
-## 📊 NASA Open Data Pipeline
+## 📊 CSV Data Import
 
-AEGIS-BIO features a built-in **NASA Open Data Ingestion Pipeline** designed to ingest research telemetry from the **NASA Open Science Data Repository (OSDR)** and **Life Sciences Data Archive (LSDA)**.
+Click **"📂 Load data from file (CSV)"** on the **Mission** screen to load records into the live telemetry.
 
-Click the **"Імпорт NASA Open Data (CSV)"** button in the top navigation bar to ingest flight records.
+Format (`METRIC_CODE` must match a `MetricType` name):
 
-### Sample CSV Specification (`nasa_telemetry_sample.csv`):
 ```csv
 METRIC_CODE,VALUE,UNIT,SOURCE_MISSION
-ICP_OPTIC,22.4,mmHg,Artemis-II-DeepSpace-Sim
-RADIATION_DOSE,118.5,mSv,SPE-Coronal-Mass-Ejection
-HEART_RATE,95.0,bpm,CEVIS-Cycle-Test
-HRV,32.0,ms,Cardiovascular-Stress-Study
-BLOOD_GLUCOSE,102.0,mg/dL,Metabolic-Log-01
-SPO2,98.1,%,ECLSS-Cabin-Telemetry
+ICP_OPTIC,21.5,mmHg,Artemis-II-Simulation
+RADIATION_DOSE,112.0,mSv,SPE-Event-OSDR
+HEART_RATE,92.0,bpm,CEVIS-Ergometer
+HRV,34.0,ms,Cardio-Deconditioning
 ```
+
+Supported codes: `HEART_RATE`, `HRV`, `BLOOD_PRESSURE`, `BLOOD_GLUCOSE`, `BODY_TEMP`, `SPO2`, `ICP_OPTIC`, `RADIATION_DOSE`, `HYDRATION`, `BONE_DENSITY`.
+
+Bundled examples are in `src/main/resources/`:
+
+| File | Purpose |
+|---|---|
+| `nasa_telemetry_sample.csv` | SANS + radiation event scenario (triggers advisories) |
+| `demo_forecast.csv` | Baseline for the trend/forecast demo |
+| `stress_test.csv` | High-stress scenario for MindCare |
+
+> The sample files are synthetic and only follow an OSDR-like layout. They are not real NASA flight data.
 
 ---
 
 ## 🔮 Roadmap
 
-- [ ] **Edge AI Vision Engine:** On-device computer vision models for automated optical coherence tomography (OCT) retinal scan analysis.
-- [ ] **SQLite Flight Blackbox:** Encrypted local persistent storage engine for 1000+ day mission telemetry archiving.
-- [ ] **Multi-Crew Dashboard:** Concurrent multi-astronaut vitals telemetry matrix with crew role separation.
+- [ ] **Edge AI Vision Engine:** on-device analysis of OCT retinal scans for SANS.
+- [ ] **Persistent flight blackbox:** encrypted local storage (e.g. SQLite) for 1000+ day missions.
+- [ ] **Real sensor and radio integration:** replace simulated sensors and the simulated BLE/UWB link with real hardware interfaces.
+- [ ] **Unit tests** for the engines (`TrendEngine`, `StressEngine`, `MerkleDeltaVault`, `CrewMeshNetwork`), which are already free of JavaFX dependencies.
+- [ ] **Localisation** (UI language switch).
 
 ---
 
 <div align="center">
 
-**Developed for the NASA International Space Apps Challenge 2026**  
+**Developed for the NASA International Space Apps Challenge 2026**
 *Safeguarding Human Health on the Journey to the Moon and Mars*
-
-⭐ *Star this repository if you find it helpful for deep-space exploration software design!*
 
 </div>
